@@ -1,0 +1,57 @@
+name: Publish GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to publish'
+        required: true
+        default: 'v0.1.2'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EVENT_NAME: ${{ github.event_name }}
+      REF_TYPE: ${{ github.ref_type }}
+      REF_NAME: ${{ github.ref_name }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Publish existing version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$INPUT_TAG"
+          elif [[ "$REF_TYPE" == tag ]]; then
+            tag="$REF_NAME"
+          else
+            # Backfill the release for the existing v0.1.2 tag.
+            tag=v0.1.2
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected a stable version tag.'; exit 1; }
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          if [[ "$tag" == v0.1.2 ]]; then
+            gh release create "$tag" --verify-tag --title "$tag" --latest --notes $'## 更新内容\n- 修复 Butterfly PJAX 无刷新切换时评分卡片首次显示缺少样式的问题。\n- 默认将 CSS 内嵌至卡片，减少缓存版本不一致的影响。\n- 保留外部 CSS 兼容模式及 Steam、Epic Games、Xbox 评分功能。\n- 新增首次加载样式回归测试。'
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          fi
