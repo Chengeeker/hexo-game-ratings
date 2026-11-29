@@ -14,7 +14,7 @@ A lightweight open-source Hexo plugin that generates player-rating cards for **S
 - **Xbox**：从官方商店商品页 JSON-LD 提取五星平均分和评价数量。
 - **Epic Games**：自动发现商品链接，在 `hexo generate` 时尝试通过外部公开网页文本获取官方五星玩家评分。已获取的分数写入本地快照；访问受限、无评分或失败时保留旧值，不阻止构建。
 - 自动在文章**第一个 Markdown `##` 二级标题之后**、其余正文之前插入卡片。无 `##` 时回退到正文开头。
-- 适配深色模式和手机布局；CSS 由插件自动生成并注入，无需修改主题文件。
+- 适配深色模式和手机布局；CSS 默认随卡片内嵌，兼容 Butterfly 的 PJAX 无刷新切换，无需修改主题文件。
 - **仅在存在有效玩家评分时显示卡片**。哔哩哔哩、其他不支持的平台、未关联商店链接、获取失败且无有效缓存、暂无评价等情况，不生成空白或错误提示卡。
 
 ### 安装
@@ -22,7 +22,7 @@ A lightweight open-source Hexo plugin that generates player-rating cards for **S
 要求 Node.js 18+、Hexo 7+。在 Hexo 站点目录执行：
 
 ```bash
-npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.1"
+npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.2"
 npx hexo clean
 npx hexo generate
 ```
@@ -30,7 +30,7 @@ npx hexo generate
 **npm 12+** 默认禁止安装 Git 依赖，需要使用 `--allow-git=root` 允许项目明确声明的 Git 依赖：
 
 ```bash
-npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.1" --allow-git=root
+npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.2" --allow-git=root
 ```
 
 为了使今后的 `npm ci` 等安装命令也可以正常工作，可以在你的网站根目录 `.npmrc` 中添加 `allow-git=root`。这只允许项目直接列出的 Git 依赖，**不需要**设置 `allow-git=all`。如已有其他 Hexo 插件的 peer dependency 版本冲突，需单独处理其兼容性。插件目前直接在 GitHub 开源，尚未发布到 npm 注册表。
@@ -60,6 +60,7 @@ game_ratings:
   categories:
     - 游戏
     - Games
+  inline_css: true
   show_unlinked: false
   epic:
     auto_refresh: true
@@ -72,6 +73,10 @@ game_ratings:
 `show_unlinked` 是向后兼容保留的旧配置项；即使旧配置为 `true`，也不会生成未关联商店的占位卡。
 
 `game_ratings: true` 或 `game_ratings: false` 可以在单篇文章 front-matter 中强制显示/禁用自动处理。
+
+### 样式加载
+
+默认将 CSS 内嵌到最终生成的评价卡片，避免 PJAX 切换页面或部署后新旧缓存混用导致首次显示无样式。如果网站的 CSP 禁止内联样式，可设置 inline_css: false；此时插件会在所有页面的 head 引入外部样式。独立 CSS 路径仍保留。
 
 ### Epic 全自动工作机制与限制
 
@@ -118,7 +123,7 @@ npm run check
 
 Hexo Game Ratings automatically inserts review cards after the first H2 heading in game posts. It supports Steam review statistics, Xbox store ratings, and best-effort automatic discovery of public Epic Games star ratings during every Hexo build.
 
-Install from the pinned GitHub release with `npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.1"`. npm 12+ additionally needs `--allow-git=root` (or `allow-git=root` in your site's `.npmrc`). Configure categories and Epic refresh behavior using the `game_ratings` options shown above.
+Install from the pinned GitHub release with `npm install --save "git+https://github.com/Chengeeker/hexo-game-ratings.git#v0.1.2"`. npm 12+ additionally needs `--allow-git=root` (or `allow-git=root` in your site's `.npmrc`). Configure categories and Epic refresh behavior using the `game_ratings` options shown above.
 
 **Important:** Epic scraping is best-effort, may fail due to access controls or age gates, and never invents missing ratings. Existing cached ratings are preserved. The plugin contains no credentials and does not bypass account authentication.
 

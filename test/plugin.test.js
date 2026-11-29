@@ -54,7 +54,22 @@ test('Hexo plugin renders one Epic card after H2 and injects bundled CSS', async
     const css = generators['hexo-game-ratings-css']();
     assert.equal(css.path,'css/hexo-game-ratings.css');
     assert.match(css.data,/\.steam-review-card/);
-    assert.match(injections.head_end.fn(),/href="\/css\/hexo-game-ratings\.css"/);
+    assert.equal(injections.head_end, undefined);
+    assert.equal(filters['after_render:html'].length, 1);
+    const embed = filters['after_render:html'][0].fn;
+    const fragment = '<section class="steam-review-card"><p>Rating</p></section>';
+    const page = '<!doctype html><html><head></head><body><div id="body-wrap">' + fragment + '</div></body></html>';
+    const styled = embed(page);
+    assert.match(styled, /<section class="steam-review-card"><style data-hexo-game-ratings="inline">/);
+    assert.match(styled, /\.steam-review-card\s*\{/);
+    assert.equal(embed(styled), styled);
+    assert.equal(embed(fragment), fragment);
+    const home = '<html><head></head><body><div id="body-wrap">Home</div></body></html>';
+    assert.equal(embed(home), home);
+    // PJAX copies #body-wrap only; CSS must be inside that replacement.
+    const replacement = styled.slice(styled.indexOf('<div id="body-wrap">'));
+    assert.match(replacement, /<style data-hexo-game-ratings="inline">/);
+    assert.ok(replacement.includes(css.data));
 
     const post = {
       layout:'post',
